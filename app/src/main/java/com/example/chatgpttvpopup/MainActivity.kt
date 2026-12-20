@@ -8,11 +8,13 @@ import android.speech.RecognizerIntent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -26,6 +28,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
@@ -56,7 +59,7 @@ class MainActivity : ComponentActivity() {
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault())
-            putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak to ChatGPT TV Pop-up")
+            putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak to ChatGPT TV")
         }
         runCatching { speechLauncher.launch(intent) }
     }
@@ -69,7 +72,7 @@ private fun TvAssistantScreen(speechText: String, onVoice: () -> Unit) {
     var showSplash by remember { mutableStateOf(true) }
 
     LaunchedEffect(Unit) {
-        delay(1800)
+        delay(2300)
         showSplash = false
     }
 
@@ -80,14 +83,10 @@ private fun TvAssistantScreen(speechText: String, onVoice: () -> Unit) {
         ) {
             AnimatedVisibility(
                 visible = showSplash,
-                enter = fadeIn(tween(350)) + scaleIn(initialScale = 0.82f, animationSpec = tween(650, easing = FastOutSlowInEasing)),
-                exit = androidx.compose.animation.fadeOut(tween(300))
+                enter = fadeIn(tween(300)) + scaleIn(initialScale = 0.88f, animationSpec = tween(600, easing = FastOutSlowInEasing)),
+                exit = fadeOut(tween(350))
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                    AssistantLogo(size = 112)
-                    Text("CHATGPT TV", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                    Text("Your TV assistant", color = Color(0xFFADB8D4), fontSize = 16.sp)
-                }
+                CrunchBiteIntro()
             }
 
             AnimatedVisibility(
@@ -104,7 +103,7 @@ private fun TvAssistantScreen(speechText: String, onVoice: () -> Unit) {
                         verticalArrangement = Arrangement.spacedBy(18.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                            AssistantLogo(size = 48)
+                            AssistantLogo(size = 48.dp)
                             Text("CHATGPT TV", color = Color(0xFFB7C5FF), fontSize = 15.sp, fontWeight = FontWeight.Bold)
                         }
                         Text("Your TV assistant", color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.Bold)
@@ -123,7 +122,7 @@ private fun TvAssistantScreen(speechText: String, onVoice: () -> Unit) {
                             OutlinedButton(onClick = { status = "Prototype: AI service is not connected yet." }) { Text("Send") }
                         }
                         Text(status, color = Color(0xFF9FA8C5), fontSize = 14.sp)
-                        Text("Prototype 0.2.0", color = Color(0xFF707A96), fontSize = 12.sp)
+                        Text("Prototype 0.3.0", color = Color(0xFF707A96), fontSize = 12.sp)
                     }
                 }
             }
@@ -131,15 +130,71 @@ private fun TvAssistantScreen(speechText: String, onVoice: () -> Unit) {
     }
 }
 
+/** Original anime-inspired splash: a little mascot takes a playful bite of a swirl snack. */
 @Composable
-private fun AssistantLogo(size: androidx.compose.ui.unit.Dp) {
-    val infiniteScale by animateFloatAsState(
-        targetValue = 1f,
-        animationSpec = tween(durationMillis = 700, easing = FastOutSlowInEasing),
-        label = "logoScale"
+private fun CrunchBiteIntro() {
+    var biteStep by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) {
+        delay(250)
+        biteStep = 1
+        delay(420)
+        biteStep = 2
+        delay(420)
+        biteStep = 3
+    }
+
+    val mascotScale by animateFloatAsState(
+        targetValue = if (biteStep == 1) 0.88f else if (biteStep == 2) 1.08f else 1f,
+        animationSpec = tween(220, easing = FastOutSlowInEasing),
+        label = "mascotBite"
     )
+    val snackScale by animateFloatAsState(
+        targetValue = if (biteStep == 1) 0.82f else if (biteStep >= 2) 0.58f else 1f,
+        animationSpec = tween(260, easing = FastOutSlowInEasing),
+        label = "snackBite"
+    )
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            AssistantLogo(size = 116.dp)
+            Row(
+                modifier = Modifier.offset(x = 68.dp, y = 36.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("😋", fontSize = 42.sp, modifier = Modifier.scale(mascotScale))
+                AnimatedContent(targetState = biteStep >= 2, label = "snackBiteState") { bitten ->
+                    Text(if (bitten) "◔" else "🍥", fontSize = 38.sp, modifier = Modifier.scale(snackScale))
+                }
+            }
+        }
+        Text(
+            "CHATGPT TV",
+            color = Color.White,
+            fontSize = 27.sp,
+            fontWeight = FontWeight.ExtraBold,
+            letterSpacing = 2.5.sp
+        )
+        Text(
+            "A little bite of brilliance",
+            color = Color(0xFFADB8D4),
+            fontSize = 16.sp
+        )
+        Text(
+            if (biteStep < 2) "Nom nom…" else "Ready to help",
+            color = Color(0xFF7DDACB),
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium
+        )
+    }
+}
+
+@Composable
+private fun AssistantLogo(size: Dp) {
     Box(
-        Modifier.size(size).scale(infiniteScale).background(
+        Modifier.size(size).background(
             Brush.linearGradient(listOf(Color(0xFF6E8BFF), Color(0xFF8B5CF6), Color(0xFF20C7B7))),
             CircleShape
         ),
