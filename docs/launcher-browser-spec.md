@@ -1,13 +1,29 @@
 # Xbox Series X-Inspired Gaming Launcher
 
-This is a specification for a separate Android TV gaming launcher. It must not replace Google TV Home. The design direction is Xbox Series X only: do not include PlayStation branding, layouts, logos, symbols, or visual styling.
+This is a specification for a separate Android TV gaming launcher. It must not replace Google TV Home. The design direction is Xbox only: do not include PlayStation branding, layouts, logos, symbols, or visual styling.
 
 ## Xbox-inspired visual identity
 
-- Build an original dashboard inspired by the clean, dark, tile-based presentation of Xbox Series X.
+- Build an original dashboard inspired by the clean, dark, tile-based presentation of Xbox consoles.
 - Use a dark graphite/black base, Xbox-style green accents, crisp typography, and restrained motion.
 - Create an original gaming app icon and mark. Do not copy Microsoft's Xbox logo, wordmark, console artwork, or proprietary interface assets.
 - Keep the design consistent across the app icon, startup screen, dashboard, store, browser, and settings.
+
+## Selectable Xbox-era startup animations
+
+Add a **Startup Animation** setting with three selectable themes, so the user can switch between them at any time:
+
+1. **Original Xbox-inspired** — a nostalgic green glow and abstract, slowly forming light shape on a dark background.
+2. **Xbox One-inspired** — a clean, smooth green light sweep with a refined, minimal reveal.
+3. **Xbox Series X|S-inspired** — a modern, crisp green energy pulse and subtle geometric reveal.
+
+Important implementation boundaries:
+- These are original animations inspired by the visual mood of each Xbox era, not frame-for-frame copies of official boot screens.
+- Do not use copied Xbox logos, console boot footage, proprietary animation assets, or original startup audio. Use an original abstract emblem and optional original sound, with sound off by default.
+- Include a preview for each theme in Settings, a clear selected-state indicator, and a **Skip animation** option.
+- Remember the user's selected theme between launches. Provide a setting to turn startup animation off entirely.
+- Keep the startup sequence short and TV-friendly, avoid flashing or rapid strobing, and ensure it works with the remote and controller.
+- The launcher's own startup animation runs only when this separate launcher app is opened; it does not replace or modify the TV's Google TV boot animation.
 
 ## Controller-first operation
 
