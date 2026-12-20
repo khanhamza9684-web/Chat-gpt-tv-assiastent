@@ -45,8 +45,20 @@ class MainActivity : ComponentActivity() {
         val apps = packageManager.getInstalledApplications(PackageManager.GET_META_DATA)
             .mapNotNull { info ->
                 val launch = packageManager.getLaunchIntentForPackage(info.packageName)
-                if (launch == null || info.packageName == packageName) null
-                else TvApp(packageManager.getApplicationLabel(info).toString(), info.packageName)
+                val label = packageManager.getApplicationLabel(info).toString()
+                val gameCategory = android.content.pm.ApplicationInfo.CATEGORY_GAME
+                val gamingKeywords = listOf(
+                    "xbox", "xblink", "xcloud", "cloud gaming", "cloud game",
+                    "geforce now", "nvidia games", "steam", "boosteroid",
+                    "blacknut", "amazon luna", "game", "gaming", "play games"
+                )
+                val isGamingApp = info.category == gameCategory ||
+                    gamingKeywords.any { key ->
+                        label.contains(key, ignoreCase = true) ||
+                        info.packageName.contains(key.replace(" ", ""), ignoreCase = true)
+                    }
+                if (launch == null || info.packageName == packageName || !isGamingApp) null
+                else TvApp(label, info.packageName)
             }
             .distinctBy { it.packageName }
             .sortedBy { it.label.lowercase() }
@@ -192,9 +204,9 @@ private fun AppLibrary(
     onLaunch: (String) -> Unit,
     onToggleFavorite: (String) -> Unit
 ) {
-    Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(if (apps.isEmpty()) "NO APPS FOUND" else "YOUR GAMES & APPS", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-        Text("Select an app to launch it. Use the star to add or remove a favourite.", color = Color(0xFFB4C0B7), fontSize = 14.sp)
+        Text("Only detected games and cloud-gaming apps are shown. Use the star to add or remove a favourite.", color = Color(0xFFB4C0B7), fontSize = 14.sp)
         if (apps.isEmpty()) {
             Text("No launchable apps were found on this TV.", color = Color.White, fontSize = 16.sp)
         } else {
