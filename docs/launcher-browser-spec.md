@@ -2,6 +2,14 @@
 
 This is a feature specification for the separate Android TV gaming launcher. It does not replace Google TV Home.
 
+## Visual identity and launcher logo
+
+- Do not use a generic Android robot or Android-only app logo as the launcher's main identity.
+- Create an original **PlayStation-inspired** gaming identity: a clean, angular geometric monogram, deep midnight-blue background, electric-blue highlights, and subtle light effects.
+- The mark should feel like a premium console gaming dashboard and remain readable as a small TV app icon.
+- Use original shapes and lettering. Do not copy Sony's official PlayStation logo, PlayStation wordmark, or protected console artwork.
+- Use the same visual identity across the launcher splash screen, home screen, app icon, and settings.
+
 ## Browser experience
 
 - A dedicated **Browser** tile on the launcher home screen.
@@ -26,4 +34,4 @@ Use Android WebView for the first version, with JavaScript disabled by default a
 
 ## Status
 
-This document records the requested design. It is not an implemented browser, APK, or TV installation. The repository currently contains the ChatGPT TV popup starter project; the separate gaming launcher and browser still need to be implemented and built.
+This document records the requested design. It is not an implemented browser, logo, APK, or TV installation. The repository currently contains the ChatGPT TV popup starter project; the separate gaming launcher, browser, and visual identity still need to be implemented and built.
