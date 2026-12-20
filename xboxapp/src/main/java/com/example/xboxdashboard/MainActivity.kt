@@ -1,7 +1,7 @@
 package com.example.xboxdashboard
 
 import android.content.Intent
-import android.net.Uri
+import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -10,6 +10,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,6 +31,8 @@ private val Green = Color(0xFF20C65A)
 private val Background = Color(0xFF090D0A)
 private val Panel = Color(0xFF151D18)
 
+data class TvApp(val label: String, val packageName: String)
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -38,161 +41,210 @@ class MainActivity : ComponentActivity() {
             android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
             android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
         )
-        setContent { XboxDashboard(
-            onOpenXbLink = { launchPackage("com.xblink") },
-            onOpenBrowser = { openBrowser() },
-            onOpenStore = { openStore() }
-        ) }
+        val prefs = getSharedPreferences("xbox_dashboard", MODE_PRIVATE)
+        val apps = packageManager.getInstalledApplications(PackageManager.GET_META_DATA)
+            .mapNotNull { info ->
+                val launch = packageManager.getLaunchIntentForPackage(info.packageName)
+                if (launch == null || info.packageName == packageName) null
+                else TvApp(packageManager.getApplicationLabel(info).toString(), info.packageName)
+            }
+            .distinctBy { it.packageName }
+            .sortedBy { it.label.lowercase() }
+        setContent {
+            XboxDashboard(
+                apps = apps,
+                initialFavorites = prefs.getStringSet("favorites", emptySet()) ?: emptySet(),
+                initialTheme = prefs.getString("theme", "Series X|S") ?: "Series X|S",
+                onSaveFavorites = { prefs.edit().putStringSet("favorites", it.toSet()).apply() },
+                onSaveTheme = { prefs.edit().putString("theme", it).apply() },
+                onLaunchPackage = { launchPackage(it) },
+                onOpenBrowser = { openUrl("https://www.google.com") },
+                onOpenStore = { openUrl("https://www.xbox.com/en-IN/games/store") }
+            )
+        }
     }
 
     private fun launchPackage(packageName: String) {
         val launch = packageManager.getLaunchIntentForPackage(packageName)
         if (launch != null) startActivity(launch)
-        else startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/search?q=XBLink&c=apps")))
     }
 
-    private fun openBrowser() {
-        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com")))
-    }
-
-    private fun openStore() {
-        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.xbox.com/en-IN/games/store")))
+    private fun openUrl(url: String) {
+        startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)))
     }
 }
 
 @Composable
 private fun XboxDashboard(
-    onOpenXbLink: () -> Unit,
+    apps: List<TvApp>,
+    initialFavorites: Set<String>,
+    initialTheme: String,
+    onSaveFavorites: (Set<String>) -> Unit,
+    onSaveTheme: (String) -> Unit,
+    onLaunchPackage: (String) -> Unit,
     onOpenBrowser: () -> Unit,
     onOpenStore: () -> Unit
 ) {
     var selectedTab by remember { mutableStateOf("HOME") }
+    var favorites by remember { mutableStateOf(initialFavorites) }
+    var theme by remember { mutableStateOf(initialTheme) }
     var notice by remember { mutableStateOf("Ready to play") }
+    val accent = when (theme) {
+        "Original Xbox" -> Color(0xFF76B900)
+        "Xbox One" -> Color(0xFF31A85A)
+        else -> Green
+    }
     MaterialTheme(colorScheme = androidx.compose.material3.darkColorScheme()) {
         Surface(Modifier.fillMaxSize(), color = Background) {
             Column(
                 Modifier.fillMaxSize().background(
-                    Brush.verticalGradient(listOf(Color(0xFF17251B), Background))
-                ).padding(horizontal = 54.dp, vertical = 30.dp),
-                verticalArrangement = Arrangement.spacedBy(22.dp)
+                    Brush.verticalGradient(listOf(accent.copy(alpha = 0.18f), Background))
+                ).padding(horizontal = 42.dp, vertical = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("X", color = Green, fontSize = 38.sp, fontWeight = FontWeight.Black)
+                    Text("X", color = accent, fontSize = 38.sp, fontWeight = FontWeight.Black)
                     Spacer(Modifier.width(12.dp))
                     Text("XBOX", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold, letterSpacing = 4.sp)
                     Spacer(Modifier.weight(1f))
-                    Text("GAMING DASHBOARD", color = Color(0xFF9EAAA1), fontSize = 12.sp, letterSpacing = 2.sp)
+                    Text(theme.uppercase(), color = Color(0xFF9EAAA1), fontSize = 11.sp, letterSpacing = 2.sp)
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    listOf("HOME", "MY GAMES", "STORE", "BROWSER", "SETTINGS").forEach { tab ->
-                        NavChip(tab, selectedTab == tab) {
-                            selectedTab = tab
-                            notice = when (tab) {
-                                "STORE" -> "Select Xbox Store below to open the official regional store."
-                                "BROWSER" -> "Open the web browser below."
-                                "MY GAMES" -> "Your installed games will appear here as they are added."
-                                "SETTINGS" -> "Settings and startup themes are planned for the next build."
-                                else -> "Ready to play"
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    listOf("HOME", "MY GAMES", "FAVOURITES", "STORE", "BROWSER", "SETTINGS").forEach { tab ->
+                        NavChip(tab, selectedTab == tab, accent) { selectedTab = tab }
+                    }
+                }
+                when (selectedTab) {
+                    "MY GAMES" -> AppLibrary(apps, favorites, accent, onLaunchPackage) { pkg ->
+                        favorites = if (pkg in favorites) favorites - pkg else favorites + pkg
+                        onSaveFavorites(favorites)
+                    }
+                    "FAVOURITES" -> {
+                        val favApps = apps.filter { it.packageName in favorites }
+                        AppLibrary(favApps, favorites, accent, onLaunchPackage) { pkg ->
+                            favorites = favorites - pkg
+                            onSaveFavorites(favorites)
+                        }
+                    }
+                    "SETTINGS" -> {
+                        Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                            Text("PERSONALIZE YOUR XBOX", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                            Text("STARTUP & DASHBOARD THEME", color = accent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            listOf("Original Xbox", "Xbox One", "Series X|S").forEach { option ->
+                                NavChip(option, theme == option, accent) {
+                                    theme = option
+                                    onSaveTheme(option)
+                                }
+                            }
+                            Text("Your selected theme is saved on this TV and used for the dashboard appearance.", color = Color(0xFFB4C0B7), fontSize = 15.sp)
+                            Text("Note: this changes the dashboard theme; a full animated boot sequence is not included yet.", color = Color(0xFF8F9B92), fontSize = 13.sp)
+                        }
+                    }
+                    else -> {
+                        Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                            Text(
+                                when (selectedTab) {
+                                    "STORE" -> "DISCOVER GAMES"
+                                    "BROWSER" -> "WEB & CLOUD GAMING"
+                                    else -> "WELCOME BACK"
+                                }, color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                when (selectedTab) {
+                                    "STORE" -> "Browse the official Xbox Store in your region."
+                                    "BROWSER" -> "Open websites and supported cloud gaming services."
+                                    else -> "Your games, streaming apps and entertainment in one place."
+                                }, color = Color(0xFFB4C0B7), fontSize = 16.sp
+                            )
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
+                                item { GameTile("XBLink", "PREFERRED STREAMING", "Open XBLink", accent) { launchByLabel(apps, "xblink", onLaunchPackage) } }
+                                item { GameTile("XBOX STORE", "OFFICIAL STORE", "Browse games", Color(0xFF267A42), onOpenStore) }
+                                item { GameTile("BROWSER", "WEB BROWSING", "Open browser", Color(0xFF315C45), onOpenBrowser) }
+                                item { GameTile("MY GAMES", "GAME LIBRARY", "${apps.size} launchable apps", Color(0xFF263C30)) { selectedTab = "MY GAMES" } }
+                                item { GameTile("FAVOURITES", "SAVED GAMES", "${favorites.size} saved", Color(0xFF314A38)) { selectedTab = "FAVOURITES" } }
+                            }
+                            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(16.dp)).padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("QUICK ACCESS", color = accent, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                                    Text(notice, color = Color.White, fontSize = 16.sp)
+                                }
+                                Text("A  SELECT", color = Color(0xFF9EAAA1), fontSize = 11.sp)
                             }
                         }
                     }
                 }
-                Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Text(
-                        when (selectedTab) {
-                            "MY GAMES" -> "YOUR LIBRARY"
-                            "STORE" -> "DISCOVER GAMES"
-                            "BROWSER" -> "WEB & CLOUD GAMING"
-                            "SETTINGS" -> "PERSONALIZE"
-                            else -> "WELCOME BACK"
-                        },
-                        color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        when (selectedTab) {
-                            "MY GAMES" -> "Launch compatible apps and games installed on this TV."
-                            "STORE" -> "Browse the official Xbox Store in your region."
-                            "BROWSER" -> "Open websites and supported cloud gaming services."
-                            "SETTINGS" -> "More dashboard settings are coming in future updates."
-                            else -> "Your games, streaming apps and entertainment in one place."
-                        },
-                        color = Color(0xFFB4C0B7), fontSize = 16.sp
-                    )
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
-                        item {
-                            GameTile("XBLink", "PREFERRED STREAMING", "Open XBLink", Green, onOpenXbLink)
-                        }
-                        item {
-                            GameTile("XBOX STORE", "OFFICIAL STORE", "Browse games", Color(0xFF267A42), onOpenStore)
-                        }
-                        item {
-                            GameTile("BROWSER", "WEB BROWSING", "Open browser", Color(0xFF315C45), onOpenBrowser)
-                        }
-                        item {
-                            GameTile("MY GAMES", "GAME LIBRARY", "Coming soon", Color(0xFF263C30)) {
-                                notice = "Game library scanning is not included in this first build."
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(4.dp))
+                Text("Xbox dashboard 0.2.0  •  Use your remote or controller", color = Color(0xFF758078), fontSize = 12.sp)
+            }
+        }
+    }
+}
+
+private fun launchByLabel(apps: List<TvApp>, match: String, launch: (String) -> Unit) {
+    val app = apps.firstOrNull { it.label.contains(match, ignoreCase = true) || it.packageName.contains(match, ignoreCase = true) }
+    if (app != null) launch(app.packageName)
+}
+
+@Composable
+private fun AppLibrary(
+    apps: List<TvApp>,
+    favorites: Set<String>,
+    accent: Color,
+    onLaunch: (String) -> Unit,
+    onToggleFavorite: (String) -> Unit
+) {
+    Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(if (apps.isEmpty()) "NO APPS FOUND" else "YOUR GAMES & APPS", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+        Text("Select an app to launch it. Use the star to add or remove a favourite.", color = Color(0xFFB4C0B7), fontSize = 14.sp)
+        if (apps.isEmpty()) {
+            Text("No launchable apps were found on this TV.", color = Color.White, fontSize = 16.sp)
+        } else {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(apps, key = { it.packageName }) { app ->
                     Row(
-                        Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(16.dp)).padding(20.dp),
+                        Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(10.dp))
+                            .border(1.dp, Color(0xFF344239), RoundedCornerShape(10.dp))
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(Modifier.weight(1f)) {
-                            Text("QUICK ACCESS", color = Green, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                            Text(notice, color = Color.White, fontSize = 16.sp)
+                        Column(Modifier.weight(1f).clickable { onLaunch(app.packageName) }.focusable()) {
+                            Text(app.label, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                            Text(app.packageName, color = Color(0xFF89968D), fontSize = 10.sp)
                         }
-                        Text("A", color = Green, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                        Text("  SELECT", color = Color(0xFF9EAAA1), fontSize = 11.sp)
+                        Text(if (app.packageName in favorites) "★" else "☆", color = accent, fontSize = 26.sp,
+                            modifier = Modifier.clickable { onToggleFavorite(app.packageName) }.focusable().padding(horizontal = 12.dp))
                     }
                 }
-                Text("Xbox dashboard prototype 0.1.0  •  Use your remote or controller", color = Color(0xFF758078), fontSize = 12.sp)
             }
         }
     }
 }
 
 @Composable
-private fun NavChip(label: String, selected: Boolean, onClick: () -> Unit) {
+private fun NavChip(label: String, selected: Boolean, accent: Color, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val active = selected || focused
     Box(
-        Modifier
-            .onFocusChanged { focused = it.isFocused }
-            .background(if (active) Green.copy(alpha = 0.18f) else Panel, RoundedCornerShape(9.dp))
-            .border(if (active) 2.dp else 1.dp, if (active) Green else Color(0xFF344239), RoundedCornerShape(9.dp))
-            .clickable(onClick = onClick)
-            .focusable()
-            .padding(horizontal = 16.dp, vertical = 11.dp)
+        Modifier.onFocusChanged { focused = it.isFocused }
+            .background(if (active) accent.copy(alpha = 0.2f) else Panel, RoundedCornerShape(9.dp))
+            .border(if (active) 2.dp else 1.dp, if (active) accent else Color(0xFF344239), RoundedCornerShape(9.dp))
+            .clickable(onClick = onClick).focusable().padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
-        Text(label, color = if (active) Color.White else Color(0xFFB7C1BA), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Text(label, color = if (active) Color.White else Color(0xFFB7C1BA), fontSize = 11.sp, fontWeight = FontWeight.Bold)
     }
 }
 
 @Composable
-private fun GameTile(
-    title: String,
-    subtitle: String,
-    action: String,
-    accent: Color,
-    onClick: () -> Unit
-) {
+private fun GameTile(title: String, subtitle: String, action: String, accent: Color, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     Column(
-        Modifier
-            .width(230.dp)
-            .height(205.dp)
-            .onFocusChanged { focused = it.isFocused }
+        Modifier.width(220.dp).height(190.dp).onFocusChanged { focused = it.isFocused }
             .background(Brush.linearGradient(listOf(accent.copy(alpha = 0.9f), Panel)), RoundedCornerShape(15.dp))
             .border(if (focused) 3.dp else 1.dp, if (focused) Color.White else Color(0xFF3A4B40), RoundedCornerShape(15.dp))
-            .clickable(onClick = onClick)
-            .focusable()
-            .padding(18.dp),
+            .clickable(onClick = onClick).focusable().padding(18.dp),
         verticalArrangement = Arrangement.SpaceBetween
     ) {
         Text(subtitle, color = Color.White.copy(alpha = 0.78f), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-        Text(title, color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black)
+        Text(title, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Black)
         Text(action.uppercase(), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
     }
 }
