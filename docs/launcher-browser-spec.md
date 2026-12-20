@@ -1,69 +1,67 @@
-# Gaming Launcher — Remote-Friendly Browser
+# Xbox Series X-Inspired Gaming Launcher
 
-This is a feature specification for the separate Android TV gaming launcher. It does not replace Google TV Home.
+This is a specification for a separate Android TV gaming launcher. It must not replace Google TV Home. The design direction is Xbox Series X only: do not include PlayStation branding, layouts, logos, symbols, or visual styling.
 
-## Visual identity and launcher logo
+## Xbox-inspired visual identity
 
-- Do not use a generic Android robot or Android-only app logo as the launcher's main identity.
-- Create an original **PlayStation-inspired** gaming identity: a clean, angular geometric monogram, deep midnight-blue background, electric-blue highlights, and subtle light effects.
-- The mark should feel like a premium console gaming dashboard and remain readable as a small TV app icon.
-- Use original shapes and lettering. Do not copy Sony's official PlayStation logo, PlayStation wordmark, or protected console artwork.
-- Use the same visual identity across the launcher splash screen, home screen, app icon, and settings.
+- Build an original dashboard inspired by the clean, dark, tile-based presentation of Xbox Series X.
+- Use a dark graphite/black base, Xbox-style green accents, crisp typography, and restrained motion.
+- Create an original gaming app icon and mark. Do not copy Microsoft's Xbox logo, wordmark, console artwork, or proprietary interface assets.
+- Keep the design consistent across the app icon, startup screen, dashboard, store, browser, and settings.
 
-## Controller-friendly experience
+## Controller-first operation
 
-The launcher must work with a Bluetooth or USB game controller as well as a standard TV remote. Controller support is a core requirement, not an optional extra.
+The entire launcher must be usable with a Bluetooth or USB game controller and a standard TV remote. Controller support is a core requirement.
 
 ### Navigation and focus
 - Support Android key events from common gamepads and TV remotes.
-- Left stick and D-pad move focus between tiles, tabs, lists, and controls. The right stick may scroll or navigate where appropriate.
-- A clear, high-contrast focus ring and a slightly enlarged focused tile make the current selection obvious from across the room.
-- Keep a predictable focus order; when a screen opens or closes, restore focus to the previous item or move it to a sensible default.
-- A/B-style primary and secondary buttons should follow the connected controller's reported layout where possible. Provide an on-screen control hint so users can see the active mapping.
-- Back/Escape returns to the previous screen. Menu/Start opens the relevant options when supported.
-- Do not require touch, a mouse, or a phone to use core launcher features. All important actions must be reachable using only the controller or TV remote.
-- Include a controller test screen that shows detected buttons and stick movement, plus a setting to choose or reset the button layout.
+- D-pad and left stick move focus between tiles, tabs, lists, and controls. The right stick may scroll or navigate where appropriate.
+- Show a clear, high-contrast focus outline and a subtle enlargement or highlight on the focused item.
+- Keep focus order predictable. When a screen opens or closes, restore focus to the previous item or a sensible default.
+- Map primary, secondary, menu, and view actions according to the connected controller's reported layout where possible. Show concise on-screen control hints.
+- Back/Escape returns to the previous screen. Menu/Start opens contextual options when supported.
+- No touch, mouse, or phone should be required for core features.
+- Include a controller test/settings screen showing detected buttons and stick movement, with a way to reset the layout.
 
-### Game tiles and launching
-- Game tiles must be selectable and activatable using the controller's primary button.
-- Show visible focus, selected, loading, unavailable, and launch-failed states.
-- Keep the XBLink tile easy to reach. If a verified per-game deep link is unavailable, open XBLink and explain the next step rather than pretending the game launched.
+### Dashboard and game tiles
+- Use a controller-navigable Xbox-style home dashboard with large game/app tiles and clear sections.
+- Include a game library, recently used items, pinned favourites, and settings.
+- Game tiles must be selectable and activatable with the controller's primary action.
+- Show focus, selected, loading, unavailable, and launch-failed states.
+- Keep XBLink easy to reach as the preferred game-streaming app. Use verified app intents/deep links only when supported. Otherwise open XBLink and explain the next step; never pretend a game launched directly.
 - Do not intercept controller input while an external game or streaming app is in the foreground.
 
-### Browser controls
-- D-pad/left stick moves between browser controls and page elements; the primary button activates the focused link or control.
-- Back returns through browser history before leaving the browser, with a clear way to exit.
-- Provide controller-accessible address/search, tabs (if included), bookmarks, reload, zoom, and settings.
-- Web pages that do not expose usable focus navigation may remain difficult to control; show a compatibility notice rather than claiming every site is controller-ready.
+## Xbox Store shortcut and immersive store browser
 
-### Accessibility and testing
-- Use large text, generous spacing, strong focus contrast, and readable labels at typical TV viewing distance.
-- Support both controller and remote input simultaneously.
-- Test with common Bluetooth gamepads and the user's actual TV. Button mappings and browser/game compatibility can vary by controller, Android build, and streaming app.
-- Do not claim universal compatibility until tested on the target Xiaomi TV and the actual XBLink version.
+- Add an **Xbox Store** tile to the launcher dashboard.
+- Selecting Xbox Store opens the Store website inside the launcher's custom browser, not an external browser app.
+- The Store browsing view must look and behave like a dedicated TV app: hide the browser's address bar, tabs, bookmark bar, and other desktop-style browser chrome while the Store page is open.
+- Do not show a row of browser bookmarks across the top of the Store page. The Store page itself should occupy the available screen area.
+- Provide a discreet controller-accessible browser menu for Back, Forward, Reload, Home, and Exit. Keep these controls out of the Store page's main viewing area until the user requests them.
+- The Store shortcut should open the configured official Store website. Do not hard-code an unverified URL; confirm the intended official regional Store destination during implementation.
+- Website availability, sign-in, purchases, and catalogue depend on Microsoft's current service, region, and account. Do not imitate a purchase flow or bypass authentication, regional restrictions, DRM, or other protections.
 
-## Browser experience
+## Custom browser
 
-- A dedicated **Browser** tile on the launcher home screen.
-- TV-remote navigation: D-pad focus, OK/select, Back, and menu actions. Large focus outlines and generous spacing.
-- A simplified address/search field. Typing uses the Android TV on-screen keyboard; voice search is optional only when the device supports it and the user grants microphone permission.
-- Home page with editable shortcuts, including Xbox Cloud Gaming and user-selected sites.
-- Bookmarks/favourites, recent history, reload, back, forward, zoom controls, and fullscreen.
-- Clear browsing data and private-session controls.
-- Downloads are not started automatically; show a confirmation before downloading files.
-- External links open in the browser unless the user chooses another installed app.
+- Include a separate **Browser** tile for ordinary web browsing.
+- Normal browser mode may provide an address/search field, bookmarks/favourites, history, reload, Back/Forward, zoom, fullscreen, and settings.
+- Bookmarks belong in the normal browser's home page or a controller-opened side/menu panel, not as a permanent top bar in the immersive Xbox Store view.
+- Use the Android TV on-screen keyboard for text entry. Voice search is optional only if the device supports it and the user grants microphone permission.
+- Support D-pad/left-stick focus navigation and primary-button activation for browser controls and page elements.
+- Include private-session and clear-browsing-data controls. Ask for confirmation before downloading files.
+- Some websites do not expose usable focus navigation or may not work in WebView. Show compatibility limitations honestly.
 
-## Browser implementation notes
+## Browser implementation and safety
 
-Use Android WebView for the first version, with JavaScript disabled by default and enabled only for sites that require it. Keep Safe Browsing enabled where supported, use HTTPS, and do not bypass website sign-in, DRM, regional restrictions, or service protections. A WebView may not support every cloud-gaming website or controller feature; test the target service on the actual Xiaomi TV before promising compatibility.
+Use Android WebView for the first version, with JavaScript disabled by default and enabled only for sites that require it. Keep Safe Browsing enabled where supported and use HTTPS. Do not bypass website sign-in, DRM, regional restrictions, or service protections. Test the Store website and any cloud-gaming service on the actual Xiaomi TV before claiming compatibility.
 
-## Gaming dashboard integration
+## Gaming services
 
 - XBLink is the preferred streaming app.
-- Game tiles should use a verified Android intent/deep link when XBLink provides one.
-- If no supported per-game launch link exists, open XBLink normally and show the user the next step; do not pretend the game launched directly.
-- The browser is a separate launcher feature and a fallback for compatible web services.
+- XBPlayer may be listed as an optional backup if installed by the user.
+- Game availability depends on the selected service, region, catalogue, and account.
+- Use verified Android intents/deep links only when the target app documents or exposes them.
 
 ## Status
 
-This document records the requested design. It is not an implemented browser, logo, APK, or TV installation. The repository currently contains the ChatGPT TV popup starter project; the separate gaming launcher, browser, and visual identity still need to be implemented and built.
+This document is a feature specification, not a completed launcher, browser, or APK. The separate Xbox-inspired launcher still needs to be implemented, built, and tested on the target Xiaomi TV.
