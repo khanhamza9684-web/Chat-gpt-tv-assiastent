@@ -9,6 +9,13 @@ This is a specification for a separate Android TV gaming launcher. It must not r
 - Create an original gaming app icon and mark. Do not copy Microsoft's Xbox logo, wordmark, console artwork, or proprietary interface assets.
 - Keep the design consistent across the app icon, startup screen, dashboard, store, browser, and settings.
 
+## Launcher name and original logo
+
+- Product name: **VOLTGRID**.
+- Use the generated original VOLTGRID identity: an angular metallic V/lightning emblem framed by a geometric grid, with silver VOLT and neon-green GRID lettering.
+- Keep the mark original and distinct from Microsoft's Xbox logo or any PlayStation identity. Use the emblem alone for the Android TV app icon and the full wordmark on splash/about screens.
+- Logo palette: graphite black, metallic silver, and electric green. Ensure a simplified flat variant remains legible at small TV app-icon sizes.
+
 ## Selectable Xbox-era startup animations
 
 Add a **Startup Animation** setting with three selectable themes, so the user can switch between them at any time:
