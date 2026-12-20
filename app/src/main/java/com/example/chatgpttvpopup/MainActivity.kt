@@ -59,7 +59,7 @@ class MainActivity : ComponentActivity() {
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault())
-            putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak to ChatGPT TV")
+            putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak to NOVA")
         }
         runCatching { speechLauncher.launch(intent) }
     }
@@ -104,7 +104,7 @@ private fun TvAssistantScreen(speechText: String, onVoice: () -> Unit) {
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                             AssistantLogo(size = 48.dp)
-                            Text("CHATGPT TV", color = Color(0xFFB7C5FF), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                            Text("NOVA", color = Color(0xFFB7C5FF), fontSize = 20.sp, fontWeight = FontWeight.Bold, letterSpacing = 4.sp)
                         }
                         Text("Your TV assistant", color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.Bold)
                         Text(
@@ -122,7 +122,7 @@ private fun TvAssistantScreen(speechText: String, onVoice: () -> Unit) {
                             OutlinedButton(onClick = { status = "Prototype: AI service is not connected yet." }) { Text("Send") }
                         }
                         Text(status, color = Color(0xFF9FA8C5), fontSize = 14.sp)
-                        Text("Prototype 0.3.0", color = Color(0xFF707A96), fontSize = 12.sp)
+                        Text("NOVA • Prototype 0.4.0", color = Color(0xFF707A96), fontSize = 12.sp)
                     }
                 }
             }
@@ -130,60 +130,41 @@ private fun TvAssistantScreen(speechText: String, onVoice: () -> Unit) {
     }
 }
 
-/** Original anime-inspired splash: a little mascot takes a playful bite of a swirl snack. */
+/** NOVA splash: original geometric N mark with an orbital accent. */
 @Composable
 private fun CrunchBiteIntro() {
-    var biteStep by remember { mutableIntStateOf(0) }
+    var reveal by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) {
         delay(250)
-        biteStep = 1
-        delay(420)
-        biteStep = 2
-        delay(420)
-        biteStep = 3
+        reveal = 1
+        delay(450)
+        reveal = 2
     }
-
-    val mascotScale by animateFloatAsState(
-        targetValue = if (biteStep == 1) 0.88f else if (biteStep == 2) 1.08f else 1f,
-        animationSpec = tween(220, easing = FastOutSlowInEasing),
-        label = "mascotBite"
+    val titleAlpha by animateFloatAsState(
+        targetValue = if (reveal >= 1) 1f else 0f,
+        animationSpec = tween(650),
+        label = "novaTitle"
     )
-    val snackScale by animateFloatAsState(
-        targetValue = if (biteStep == 1) 0.82f else if (biteStep >= 2) 0.58f else 1f,
-        animationSpec = tween(260, easing = FastOutSlowInEasing),
-        label = "snackBite"
-    )
-
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            AssistantLogo(size = 116.dp)
-            Row(
-                modifier = Modifier.offset(x = 68.dp, y = 36.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("😋", fontSize = 42.sp, modifier = Modifier.scale(mascotScale))
-                AnimatedContent(targetState = biteStep >= 2, label = "snackBiteState") { bitten ->
-                    Text(if (bitten) "◔" else "🍥", fontSize = 38.sp, modifier = Modifier.scale(snackScale))
-                }
-            }
-        }
+        AssistantLogo(size = 132.dp)
         Text(
-            "CHATGPT TV",
-            color = Color.White,
-            fontSize = 27.sp,
-            fontWeight = FontWeight.ExtraBold,
-            letterSpacing = 2.5.sp
+            "NOVA",
+            color = Color.White.copy(alpha = titleAlpha),
+            fontSize = 34.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 7.sp
         )
         Text(
-            "A little bite of brilliance",
+            "YOUR TV. YOUR AI.",
             color = Color(0xFFADB8D4),
-            fontSize = 16.sp
+            fontSize = 14.sp,
+            letterSpacing = 2.4.sp
         )
         Text(
-            if (biteStep < 2) "Nom nom…" else "Ready to help",
+            if (reveal < 2) "A new way to ask." else "Ready to help",
             color = Color(0xFF7DDACB),
             fontSize = 13.sp,
             fontWeight = FontWeight.Medium
@@ -194,12 +175,30 @@ private fun CrunchBiteIntro() {
 @Composable
 private fun AssistantLogo(size: Dp) {
     Box(
-        Modifier.size(size).background(
-            Brush.linearGradient(listOf(Color(0xFF6E8BFF), Color(0xFF8B5CF6), Color(0xFF20C7B7))),
-            CircleShape
-        ),
+        Modifier.size(size),
         contentAlignment = Alignment.Center
     ) {
-        Text("✦", color = Color.White, fontSize = (size.value * 0.52f).sp, fontWeight = FontWeight.Bold)
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.linearGradient(listOf(Color(0xFF101B3C), Color(0xFF28164D))),
+                CircleShape
+            )
+        )
+        // Original NOVA mark: a bold geometric N with a slim orbital arc.
+        Text(
+            "N",
+            color = Color(0xFFEAF0FF),
+            fontSize = (size.value * 0.58f).sp,
+            fontWeight = FontWeight.Black,
+            letterSpacing = (-2).sp
+        )
+        Box(
+            Modifier.fillMaxWidth(0.88f).height((size.value * 0.12f).dp)
+                .offset(y = (size.value * 0.27f).dp)
+                .background(
+                    Brush.horizontalGradient(listOf(Color.Transparent, Color(0xFF62C9FF), Color(0xFF9B73FF), Color.Transparent)),
+                    RoundedCornerShape(100)
+                )
+        )
     }
 }
