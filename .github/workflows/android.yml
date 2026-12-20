@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build Android APKs
 
 on:
   push:
@@ -18,10 +18,15 @@ jobs:
           java-version: "17"
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
-      - name: Build debug APK
-        run: gradle assembleDebug
-      - name: Upload APK
+      - name: Build both Android apps
+        run: gradle :app:assembleDebug :xboxapp:assembleDebug
+      - name: Upload ChatGPT TV Popup APK
         uses: actions/upload-artifact@v4
         with:
           name: ChatGPT-TV-Popup-debug
           path: app/build/outputs/apk/debug/app-debug.apk
+      - name: Upload Xbox Dashboard APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Xbox-TV-Dashboard-debug
+          path: xboxapp/build/outputs/apk/debug/xboxapp-debug.apk
