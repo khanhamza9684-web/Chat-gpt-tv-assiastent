@@ -5,17 +5,22 @@ import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
@@ -145,11 +150,12 @@ private fun XboxDashboard(
                     Text(theme.uppercase(), color = Color(0xFF9EAAA1), fontSize = 11.sp)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    listOf("HOME", "MY GAMES", "FAVOURITES", "SETTINGS").forEach { name ->
+                    listOf("HOME", "MY GAMES", "FAVOURITES", "BROWSER", "SETTINGS").forEach { name ->
                         NavChip(name, tab == name, accent) { tab = name }
                     }
                 }
                 when (tab) {
+                    "BROWSER" -> XboxBrowser(accent)
                     "MY GAMES" -> {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
@@ -321,5 +327,84 @@ private fun NavChip(label: String, selected: Boolean, accent: Color, onClick: ()
             .clickable(onClick = onClick).focusable().padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
         Text(label, color = if (active) Color.White else Color(0xFFB7C1BA), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+
+@Composable
+private fun XboxBrowser(accent: Color) {
+    val context = LocalContext.current
+    var address by remember { mutableStateOf("https://www.google.com") }
+    var currentUrl by remember { mutableStateOf("https://www.google.com") }
+    var canGoBack by remember { mutableStateOf(false) }
+    var canGoForward by remember { mutableStateOf(false) }
+    val browser = remember {
+        WebView(context).apply {
+            webViewClient = object : WebViewClient() {
+                override fun onPageFinished(view: WebView?, url: String?) {
+                    if (url != null) {
+                        currentUrl = url
+                        address = url
+                    }
+                    canGoBack = canGoBack()
+                    canGoForward = canGoForward()
+                }
+            }
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.loadsImagesAutomatically = true
+            loadUrl("https://www.google.com")
+        }
+    }
+    fun navigate() {
+        val raw = address.trim()
+        if (raw.isBlank()) return
+        val target = if (raw.startsWith("http://") || raw.startsWith("https://")) raw
+            else if (raw.contains(" ") || !raw.contains(".")) "https://www.google.com/search?q=" + Uri.encode(raw)
+            else "https://$raw"
+        browser.loadUrl(target)
+    }
+    BackHandler(enabled = canGoBack) {
+        browser.goBack()
+    }
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("XBOX BROWSER", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+        Text("Browse the web without leaving the Xbox dashboard.", color = Color(0xFFB4C0B7), fontSize = 13.sp)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            OutlinedTextField(
+                value = address,
+                onValueChange = { address = it },
+                modifier = Modifier.weight(1f),
+                singleLine = true,
+                label = { Text("Search or enter website") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri)
+            )
+            BrowserButton("GO", accent) { navigate() }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            BrowserButton("BACK", accent, enabled = canGoBack) { if (browser.canGoBack()) browser.goBack() }
+            BrowserButton("FORWARD", accent, enabled = canGoForward) { if (browser.canGoForward()) browser.goForward() }
+            BrowserButton("RELOAD", accent) { browser.reload() }
+            BrowserButton("HOME", accent) { address = "https://www.google.com"; browser.loadUrl(address) }
+        }
+        AndroidView(
+            factory = { browser },
+            modifier = Modifier.fillMaxWidth().weight(1f)
+        )
+        Text(currentUrl, color = Color(0xFF849087), fontSize = 10.sp, maxLines = 1)
+    }
+}
+
+@Composable
+private fun BrowserButton(label: String, accent: Color, enabled: Boolean = true, onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    Box(
+        Modifier.onFocusChanged { focused = it.isFocused }
+            .background(if (focused) accent.copy(alpha = .25f) else Panel, RoundedCornerShape(8.dp))
+            .border(if (focused) 2.dp else 1.dp, if (focused) accent else Color(0xFF344239), RoundedCornerShape(8.dp))
+            .clickable(enabled = enabled, onClick = onClick).focusable()
+            .padding(horizontal = 13.dp, vertical = 10.dp)
+    ) {
+        Text(label, color = if (enabled) Color.White else Color.Gray, fontSize = 10.sp, fontWeight = FontWeight.Bold)
     }
 }
