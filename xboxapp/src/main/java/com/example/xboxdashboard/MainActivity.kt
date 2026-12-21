@@ -150,12 +150,13 @@ private fun XboxDashboard(
                     Text(theme.uppercase(), color = Color(0xFF9EAAA1), fontSize = 11.sp)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    listOf("HOME", "MY GAMES", "FAVOURITES", "BROWSER", "SETTINGS").forEach { name ->
+                    listOf("HOME", "MY GAMES", "FAVOURITES", "STORE", "BROWSER", "SETTINGS").forEach { name ->
                         NavChip(name, tab == name, accent) { tab = name }
                     }
                 }
                 when (tab) {
-                    "BROWSER" -> XboxBrowser(accent)
+                    "STORE" -> XboxBrowser(accent, "https://www.xbox.com/en-IN/games/store", "XBOX STORE")
+                    "BROWSER" -> XboxBrowser(accent, "https://www.google.com", "XBOX BROWSER")
                     "MY GAMES" -> {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
@@ -200,7 +201,7 @@ private fun XboxDashboard(
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             HomeTile("MY GAMES", "${games.size} in your library", accent) { tab = "MY GAMES" }
                             HomeTile("FAVOURITES", "${games.count { it.favorite }} saved", Color(0xFF315C45)) { tab = "FAVOURITES" }
-                            HomeTile("STORE", "Discover games", Color(0xFF267A42), onOpenStore)
+                            HomeTile("STORE", "Discover Xbox games", Color(0xFF267A42)) { tab = "STORE" }
                             HomeTile("BROWSER", "Cloud gaming web", Color(0xFF315C45), onOpenBrowser)
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -332,10 +333,10 @@ private fun NavChip(label: String, selected: Boolean, accent: Color, onClick: ()
 
 
 @Composable
-private fun XboxBrowser(accent: Color) {
+private fun XboxBrowser(accent: Color, startUrl: String, heading: String) {
     val context = LocalContext.current
-    var address by remember { mutableStateOf("https://www.google.com") }
-    var currentUrl by remember { mutableStateOf("https://www.google.com") }
+    var address by remember(startUrl) { mutableStateOf(startUrl) }
+    var currentUrl by remember(startUrl) { mutableStateOf(startUrl) }
     var canGoBack by remember { mutableStateOf(false) }
     var canGoForward by remember { mutableStateOf(false) }
     val browser = remember {
@@ -353,7 +354,7 @@ private fun XboxBrowser(accent: Color) {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.loadsImagesAutomatically = true
-            loadUrl("https://www.google.com")
+            loadUrl(startUrl)
         }
     }
     fun navigate() {
@@ -368,8 +369,8 @@ private fun XboxBrowser(accent: Color) {
         browser.goBack()
     }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("XBOX BROWSER", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-        Text("Browse the web without leaving the Xbox dashboard.", color = Color(0xFFB4C0B7), fontSize = 13.sp)
+        Text(heading, color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+        Text(if (heading == "XBOX STORE") "Explore the Xbox games catalogue inside your dashboard." else "Browse the web without leaving the Xbox dashboard.", color = Color(0xFFB4C0B7), fontSize = 13.sp)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             OutlinedTextField(
                 value = address,
@@ -385,7 +386,7 @@ private fun XboxBrowser(accent: Color) {
             BrowserButton("BACK", accent, enabled = canGoBack) { if (browser.canGoBack()) browser.goBack() }
             BrowserButton("FORWARD", accent, enabled = canGoForward) { if (browser.canGoForward()) browser.goForward() }
             BrowserButton("RELOAD", accent) { browser.reload() }
-            BrowserButton("HOME", accent) { address = "https://www.google.com"; browser.loadUrl(address) }
+            BrowserButton("HOME", accent) { address = startUrl; browser.loadUrl(address) }
         }
         AndroidView(
             factory = { browser },
