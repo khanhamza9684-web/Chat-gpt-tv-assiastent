@@ -1,49 +1,37 @@
 # NOVA TV Assistant
 
-This repository contains the Android TV starter app and the NOVA API backend.
+Android TV starter app and a small Node.js API backend.
 
-## API backend
+## Free-tier AI backend (Hugging Face)
 
-The Node.js API is in `api/`.
+The API is in `api/` and uses the Hugging Face Inference Providers OpenAI-compatible chat-completions endpoint.
 
-- `GET /health` — checks whether the API server is running.
-- `POST /api/chat` — sends a text message to the OpenAI Responses API and returns `{ "reply": "..." }`.
-- The OpenAI key is read only from the server environment as `OPENAI_API_KEY`. Never put it in the APK or commit a real key.
-- The default model can be changed with the server environment variable `OPENAI_MODEL`.
+- `GET /health` checks the service.
+- `POST /api/chat` accepts `{"message":"Hello, NOVA!"}` and returns `{"reply":"..." }`.
+- Configure `HF_TOKEN` as a **server-side secret** in the hosting provider. Never put it in the APK or commit it.
+- Optional `HF_MODEL` defaults to `Qwen/Qwen2.5-7B-Instruct`. Provider/model availability and free-tier limits can change; requests may fail if the account has no provider credits or the model is unavailable.
 
-### Run locally
+## Deploy on Render
 
-1. Install Node.js 20 or newer.
-2. Open a terminal in the `api` folder and run `npm install`.
-3. Set `OPENAI_API_KEY` in your shell or hosting provider's environment settings. You can use `.env.example` as a reference, but do not commit a real `.env` file.
-4. Run `npm start`.
-5. Open `http://localhost:3000/health` to check the server.
+1. Create a free Web Service on Render and connect this GitHub repository.
+2. Set **Root Directory** to `api`, **Build Command** to `npm install`, and **Start Command** to `npm start`.
+3. Add environment variable `HF_TOKEN` using a Hugging Face token with permission to make inference-provider calls. Keep it private.
+4. Optionally set `HF_MODEL` to a model currently supported by your Hugging Face account.
+5. Deploy, then open `https://YOUR-SERVICE.onrender.com/health`.
 
-### API request example
+Free hosting may sleep when idle and can have usage limits. This repository update does not create the hosting service or add your private token.
 
-Send a POST request to `/api/chat` with JSON:
+## Local run
 
-```json
-{ "message": "Hello, NOVA!" }
+Use Node.js 20 or newer:
+
+```sh
+cd api
+npm install
+# Set HF_TOKEN in your shell, then:
+npm start
 ```
 
-The response is JSON:
+## Android TV integration status
 
-```json
-{ "reply": "Hello! How can I help?" }
-```
-
-### Important status
-
-Adding these files does **not** deploy the server or connect the Android app automatically. Hosting, the server-side API key, and the Android app's API URL/integration still need to be configured. API usage is billed separately from a ChatGPT subscription. Check the account owner's billing and usage limits before enabling live requests.
-
-## Android app
-
-The Android TV starter app is in the existing project files. It is not yet a finished, fully integrated TV assistant.
-
-Still to do:
-- Connect the Android app to the deployed `/api/chat` endpoint.
-- Configure and test voice input/output on the TV.
-- Add remote-button activation and any screen-aware features only where Android TV permissions and DRM allow them.
-
-Do not put API secrets in the APK. A production app should call a secure backend.
+The backend is a separate service. The Android app still needs to be configured to call the deployed `/api/chat` URL, and voice input/output and remote-button activation must be tested on the TV. Screen-aware features depend on Android permissions and DRM restrictions.
