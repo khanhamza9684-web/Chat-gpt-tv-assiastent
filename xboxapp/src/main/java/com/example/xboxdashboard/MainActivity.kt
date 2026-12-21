@@ -171,24 +171,48 @@ private fun XboxDashboard(
                         Text("Cloud game entries are saved on this TV. A game-specific launch link works only if the selected service supports it.", color = Color(0xFFB4C0B7), fontSize = 14.sp)
                     }
                     else -> {
-                        Text("YOUR GAMES. YOUR CLOUD SERVICES.", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-                        Text("Build a personal cloud-game library with individual game tiles.", color = Color(0xFFB4C0B7), fontSize = 15.sp)
-                        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                            HomeTile("MY CLOUD GAMES", "${games.size} games saved", accent) { tab = "MY GAMES" }
+                        Box(
+                            Modifier.fillMaxWidth().height(174.dp)
+                                .background(
+                                    Brush.horizontalGradient(listOf(Color(0xFF173D27), Color(0xFF101A13), Color(0xFF18251C))),
+                                    RoundedCornerShape(18.dp)
+                                )
+                                .border(1.dp, Color(0xFF31563B), RoundedCornerShape(18.dp))
+                                .padding(horizontal = 28.dp, vertical = 20.dp)
+                        ) {
+                            Column(Modifier.align(Alignment.CenterStart), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("WELCOME TO YOUR GAME SPACE", color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                                Text("PLAY YOUR WAY.", color = Color.White, fontSize = 31.sp, fontWeight = FontWeight.Black)
+                                Text("Your cloud games, all in one library.", color = Color(0xFFD1DAD3), fontSize = 15.sp)
+                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    NavChip("OPEN MY GAMES", false, accent) { tab = "MY GAMES" }
+                                    NavChip("ADD A GAME", false, accent) { editing = null; showAdd = true }
+                                }
+                            }
+                            Text("X", Modifier.align(Alignment.CenterEnd).padding(end = 28.dp), color = accent.copy(alpha = .22f), fontSize = 104.sp, fontWeight = FontWeight.Black)
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            HomeTile("MY GAMES", "${games.size} in your library", accent) { tab = "MY GAMES" }
                             HomeTile("FAVOURITES", "${games.count { it.favorite }} saved", Color(0xFF315C45)) { tab = "FAVOURITES" }
-                            HomeTile("XBOX STORE", "Browse games", Color(0xFF267A42), onOpenStore)
-                            HomeTile("BROWSER", "Open web", Color(0xFF315C45), onOpenBrowser)
+                            HomeTile("STORE", "Discover games", Color(0xFF267A42), onOpenStore)
+                            HomeTile("BROWSER", "Cloud gaming web", Color(0xFF315C45), onOpenBrowser)
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("JUMP BACK IN", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.weight(1f))
+                            Text("${games.size} GAMES", color = Color(0xFF9EAAA1), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
                         if (games.isEmpty()) {
-                            Text("Your library is empty. Open MY GAMES and choose + ADD GAME to create your first game tile.", color = Color.White, fontSize = 15.sp)
+                            Box(Modifier.fillMaxWidth().height(105.dp).background(Panel, RoundedCornerShape(12.dp)).padding(20.dp), contentAlignment = Alignment.CenterStart) {
+                                Text("Your game row is empty. Choose ADD A GAME to build your library.", color = Color(0xFFD0D8D2), fontSize = 14.sp)
+                            }
                         } else {
-                            Text("RECENTLY ADDED", color = accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                            GameShelf(games.take(6), accent, onLaunch, onEdit = { editing = it; showAdd = true }, onDelete = { g -> onSave(games.filterNot { it.id == g.id }) }, onFavorite = { g -> onSave(games.map { if (it.id == g.id) it.copy(favorite = !it.favorite) else it }) })
+                            GameShelf(games.take(8), accent, onLaunch, onEdit = { editing = it; showAdd = true }, onDelete = { g -> onSave(games.filterNot { it.id == g.id }) }, onFavorite = { g -> onSave(games.map { if (it.id == g.id) it.copy(favorite = !it.favorite) else it }) })
                         }
                     }
                 }
                 Spacer(Modifier.weight(1f))
-                Text("XBOX • CLOUD GAME LIBRARY", color = Color(0xFF758078), fontSize = 11.sp)
+                Text("XBOX  •  HOME  •  MY GAMES  •  SETTINGS", color = Color(0xFF758078), fontSize = 11.sp, letterSpacing = 1.sp)
             }
         }
     }
@@ -219,7 +243,7 @@ private fun GameShelf(
             items(games, key = { it.id }) { game ->
                 var focused by remember { mutableStateOf(false) }
                 Column(
-                    Modifier.width(230.dp).height(208.dp)
+                    Modifier.width(248.dp).height(220.dp)
                         .onFocusChanged { focused = it.isFocused }
                         .background(Brush.linearGradient(listOf(accent.copy(alpha = .7f), Panel)), RoundedCornerShape(14.dp))
                         .border(if (focused) 3.dp else 1.dp, if (focused) Color.White else Color(0xFF344239), RoundedCornerShape(14.dp))
@@ -227,9 +251,9 @@ private fun GameShelf(
                     verticalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(game.serviceName.ifBlank { "CLOUD SERVICE NOT SET" }.uppercase(), color = Color.White.copy(alpha = .8f), fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    Text(game.title, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black, maxLines = 2)
+                    Text(game.title, color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Black, maxLines = 2)
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("PLAY", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("▶  PLAY", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Black)
                         Spacer(Modifier.weight(1f))
                         Text(if (game.favorite) "★" else "☆", color = Color.White, modifier = Modifier.clickable { onFavorite(game) }.focusable().padding(4.dp))
                         Text("EDIT", color = Color.White, fontSize = 10.sp, modifier = Modifier.clickable { onEdit(game) }.focusable().padding(4.dp))
