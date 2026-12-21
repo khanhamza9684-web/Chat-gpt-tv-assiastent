@@ -276,7 +276,7 @@ private fun GameShelf(
 private fun GameEditor(existing: CloudGame?, onDismiss: () -> Unit, onSave: (CloudGame) -> Unit) {
     var title by remember { mutableStateOf(existing?.title ?: "") }
     var service by remember { mutableStateOf(existing?.serviceName ?: "XBLink") }
-    var pkg by remember { mutableStateOf(existing?.servicePackage ?: "com.xblink") }
+    var pkg by remember { mutableStateOf(existing?.servicePackage ?: if ((existing?.serviceName ?: "XBLink") == "XBLink") "com.xblink" else "") }
     var link by remember { mutableStateOf(existing?.launchLink ?: "") }
     var cover by remember { mutableStateOf(existing?.coverUrl ?: "") }
     AlertDialog(
@@ -286,11 +286,19 @@ private fun GameEditor(existing: CloudGame?, onDismiss: () -> Unit, onSave: (Clo
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("The game becomes the tile. The service is assigned to that game.", color = Color(0xFFB4C0B7), fontSize = 12.sp)
                 OutlinedTextField(title, { title = it }, label = { Text("Game name") }, singleLine = true)
-                OutlinedTextField(service, { service = it }, label = { Text("Cloud service name") }, singleLine = true)
-                OutlinedTextField(pkg, { pkg = it }, label = { Text("Service app package (XBLink default)") }, singleLine = true)
+                Text("CLOUD SERVICE", color = Color(0xFFB4C0B7), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("XBLink", "XB Player").forEach { option ->
+                        NavChip(option, service == option, Green) {
+                            service = option
+                            pkg = if (option == "XBLink") "com.xblink" else ""
+                        }
+                    }
+                }
+                OutlinedTextField(pkg, { pkg = it }, label = { Text("Service app package (needed if not detected)") }, singleLine = true)
                 OutlinedTextField(link, { link = it }, label = { Text("Optional game launch link") }, singleLine = true)
                 OutlinedTextField(cover, { cover = it }, label = { Text("Optional cover image URL (display support later)") }, singleLine = true)
-                Text("If no game launch link is supplied, PLAY opens the assigned service app. It cannot choose the game inside a service unless that service supports a game link.", color = Color(0xFF9EAAA1), fontSize = 11.sp)
+                Text("Choose XBLink or XB Player for this game. Xbox will use the selected app's existing sign-in session when the app opens. It cannot copy passwords or guarantee shared login. If the app does not open, enter its Android package name above.", color = Color(0xFF9EAAA1), fontSize = 11.sp)
             }
         },
         confirmButton = {
